@@ -18,6 +18,10 @@ Everything is also explained in the game itself: press **F1** or choose
 | **Demo** | watch the computer play; it also starts by itself when the title screen is left alone (`demo-idle-seconds`) |
 | **Exit to arcade** | only shown inside the Arcade launcher |
 
+The **flags** in the top right corner of the title screen switch the language
+(English or Swedish) with one click. The same choice is under
+**Settings → Game → Language**; both stay in sync and are remembered.
+
 ## Playing
 
 - **Drag** a card, or a run of cards, onto another pile. Legal targets light up.

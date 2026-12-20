@@ -7,7 +7,7 @@
 //         couple in the booth, cigar smoke and haze.
 
 import {
-  css, mix, lighten, darken, linear, radial, glow, glowEllipse, lightCone, roundRect, makeRng, plaster,
+  css, mix, lighten, darken, linear, radial, glow, glowEllipse, roundRect, makeRng, plaster, makeConeSprite, drawConeSprite,
   makeEmitter, updateEmitter, drawEmitter, puff, candleFlame,
 } from './kit.js';
 
@@ -49,7 +49,7 @@ export default {
     for (let i = 0; i < Math.round(40 * env.pm) + 8; i++) st.cars.push({ u: rng(), sp: rng.range(0.01, 0.03) * rng.sign(), red: rng() < 0.5 });
     st.smoke = makeEmitter(0, 0, { rate: 5, rise: 18 * s, spread: 1 * s, grow: 9 * s, life: [3, 5], r: [3 * s, 5 * s], max: 50, wob: 10 * s });
     st.haze = [];
-    for (let i = 0; i < Math.round(14 * env.pm) + 3; i++) st.haze.push({ u: rng(), v: rng.range(0.15, 0.8), r: rng.range(140, 280) * s, sp: rng.range(0.003, 0.008), ph: rng() * 6 });
+    for (let i = 0; i < Math.round(9 * env.pm) + 2; i++) st.haze.push({ u: rng(), v: rng.range(0.15, 0.8), r: rng.range(140, 280) * s, sp: rng.range(0.003, 0.008), ph: rng() * 6 });
     st.pianist = { ph: rng() * 6 };
     st.couple = { ph: rng() * 6, puff: 0, next: rng.range(4, 8) };
     st.rng = rng;
@@ -322,7 +322,10 @@ export default {
     // ----- spotlight on the pianist
     const pn = st.pianistPos;
     if (pn) {
-      if (env.quality > 0) lightCone(g, pn.x - 60 * s, st.ceil, -0.12, pn.y - st.ceil + 60 * s, 0.2, env.nc('#ffe8c0'), 0.14 + beat * 0.04);
+      if (env.quality > 0) {
+        if (!st.cone) st.cone = makeConeSprite(pn.y - st.ceil + 60 * s, 0.2, env.nc('#ffe8c0'), 0.18, env.dpr);
+        drawConeSprite(g, st.cone, pn.x - 60 * s, st.ceil, -0.12, 0.8 + beat * 0.2);
+      }
       glowEllipse(g, pn.x - 20 * s, st.piano.y + 20 * s, 180 * s, 30 * s, '#ffe8c0', 0.25 + beat * 0.08);
       drawPianist(g, env, st, pn);
     }
@@ -342,7 +345,7 @@ export default {
       for (const hz of st.haze) {
         const x = ((hz.u + t * hz.sp) % 1.3) * W - W * 0.15;
         const y = hz.v * H + Math.sin(t * 0.25 + hz.ph) * 16 * s;
-        puff(g, x, y, hz.r, env.nc('#9a8aa8'), 0.045);
+        puff(g, x, y, hz.r, env.nc('#9a8aa8'), 0.06);
       }
     }
   },

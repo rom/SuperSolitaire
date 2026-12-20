@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Solitaire — cinematics lab</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0f14;color:#e8eef5;font:14px system-ui,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#121a22;border-bottom:1px solid #22303c}
+  header b{color:#ffd76a;margin-right:6px}
+  button,select,label{font:inherit}
+  button{background:#1f2c38;color:#e8eef5;border:1px solid #33475a;border-radius:6px;padding:4px 8px;cursor:pointer}
+  button:hover{background:#2a3c4c}
+  #endings{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;padding:10px}
+  #endings button{text-align:left}
+  #endings button small{opacity:.6;display:block}
+  #stage{position:relative;height:calc(100vh - 50px);margin:0 10px 10px;border-radius:8px;overflow:hidden;background:#000;display:none}
+  body.playing #stage{display:block}
+  body.playing #endings{display:none}
+  #log{opacity:.7;margin-left:auto}
+</style>
+</head>
+<body>
+<header>
+  <b>Cinematics lab</b>
+  <button data-type="intro">intro</button>
+  <button data-type="levelIntro">levelIntro</button>
+  <button data-type="bossIntro">bossIntro</button>
+  <button data-type="levelWin">levelWin</button>
+  <button data-type="levelLose">levelLose</button>
+  <button data-type="finale">finale</button>
+  <button data-type="gameOver">gameOver</button>
+  <label>level <input id="level" type="number" min="1" max="40" value="1" style="width:4em"></label>
+  <label><input id="stats" type="checkbox" checked> stats</label>
+  <select id="lang"><option>en</option><option>sv</option></select>
+  <span id="log"></span>
+</header>
+<div id="endings"></div>
+<div id="stage"></div>
+<script type="module" src="./cinematics.js"></script>
+</body>
+</html>

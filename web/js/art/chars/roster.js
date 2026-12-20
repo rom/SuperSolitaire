@@ -8,6 +8,14 @@
 import { rng, hashString } from './util.js';
 import { quotesFor, BOSS_QUOTES } from './quotes.js';
 
+// Quote categories are from the player's point of view everywhere: 'win' is
+// said when the player wins, 'lose' when the player loses. The challengers'
+// pools are written from their own side, so swap them here.
+function bossQuotes(boss) {
+  const q = BOSS_QUOTES[boss];
+  return { ...q, win: q.lose, lose: q.win };
+}
+
 export const VENUES = ['bar', 'resort', 'lounge', 'livingroom', 'breakroom', 'cafe', 'beach'];
 
 export const SKIN = ['#f7dfcc', '#efcbb0', '#e3b593', '#d5a07b', '#c68c62', '#b2774e', '#9a613d', '#7e4c2f', '#633924', '#4b2b1b'];
@@ -166,6 +174,6 @@ export const ROSTER = [
   })),
   ...BOSSES.map(([id, level, scene, name, title, bio, color, boss, tr]) => Object.freeze({
     id, kind: 'boss', level, scene, name, title, bio, color,
-    quotes: BOSS_QUOTES[boss], traits: generateTraits(id, { ...tr, boss, name }, scene),
+    quotes: bossQuotes(boss), traits: generateTraits(id, { ...tr, boss, name }, scene),
   })),
 ];

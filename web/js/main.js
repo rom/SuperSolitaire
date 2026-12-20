@@ -62,10 +62,7 @@ addEventListener('resize', () => {
   resizeTimer = setTimeout(resizeScene, 150);
 });
 
-// unlock audio on the first gesture (browsers require one)
-const unlock = () => { audio().unlock(); };
-addEventListener('pointerdown', unlock, { once: true, capture: true });
-addEventListener('keydown', unlock, { once: true, capture: true });
+// Audio unlocks itself on the first real gesture (see audio/engine.js).
 
 // ------------------------------------------------------------ input routing
 function focusables(root) {

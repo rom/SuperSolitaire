@@ -1347,3 +1347,20 @@ export function drawBlinds(g, x, y, w, h, s, col, open = 0.6, slat = 14) {
     g.stroke();
   }
 }
+
+/**
+ * Pre-rendered light cone (see lightCone) as a sprite with its origin at the
+ * apex: much cheaper per frame than filling the gradient polygon. Draw it
+ * with drawConeSprite (additive).
+ */
+export function makeConeSprite(len, spread, color, alpha, dpr) {
+  const w = Math.tan(spread) * len;
+  // half resolution is plenty for a soft gradient
+  return makeSprite(w * 2 + 4, len + 2, w + 2, 0, dpr * 0.5, (g) => lightCone(g, 0, 0, 0, len, spread, color, alpha));
+}
+export function drawConeSprite(g, sp, x, y, rot = 0, alpha = 1) {
+  const op = g.globalCompositeOperation;
+  g.globalCompositeOperation = 'lighter';
+  drawSprite(g, sp, x, y, rot, 1, alpha);
+  g.globalCompositeOperation = op;
+}

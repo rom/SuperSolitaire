@@ -98,8 +98,7 @@ class Track {
     this.graph = [this.fade, hp, this.sendFade];
     this.parts = score.parts.map((p) => {
       const g = ctx.createGain();
-      g.gain.value = p.vol * (LEVEL[p.inst] || 1) * (score.boss ? 1.05 : 1);
-      if (PLAYER.solo && !PLAYER.solo.includes(p.id)) g.gain.value = 0;
+      g.gain.value = p.vol * (LEVEL[p.inst] || 1) * (score.gain || 1);
       const pan = ctx.createStereoPanner();
       pan.pan.value = p.pan || 0;
       const send = ctx.createGain();
@@ -134,6 +133,7 @@ class Track {
       this.graph.push(g, lp);
     }
     this.rngState = (score.bpm * 7919) >>> 0;
+    this.solo = PLAYER.solo;
   }
 
   rnd() {
@@ -184,6 +184,7 @@ class Track {
 
   play(ev, t) {
     const { p, e } = ev;
+    if (this.solo && !this.solo.includes(p.id)) return;
     if (p.kind === 'drums') {
       const vel = e.v * (0.9 + this.rnd() * 0.16);
       playDrum(p.bus, t + (this.rnd() - 0.5) * 0.004, e.k, vel);

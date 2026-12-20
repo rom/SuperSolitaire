@@ -360,10 +360,22 @@ export function ensureKit(ctx) {
   return kit.promise;
 }
 
+/**
+ * Per-drum trims (measured like LEVEL: four hits a second, in LUFS) so a
+ * kit pattern string means the same balance whatever the voices.
+ */
+export const DRUM_LEVEL = {
+  kick: 0.56, lkick: 0.54, snare: 1.1, lsnare: 1.15, rim: 1.1, hat: 1.27, ohat: 0.65, phat: 1.2,
+  ride: 1.43, crash: 0.69, brush: 0.65, btap: 1, shaker: 1.27, tamb: 0.95, congaH: 0.5, congaL: 0.43,
+  bongoH: 0.58, bongoL: 0.49, clap: 3.6, snap: 1.64, tomH: 0.51, tomM: 0.5, tomL: 0.5, surdo: 0.46,
+  tamborim: 0.97, cowbell: 0.74, wood: 0.71,
+};
+
 /** Play a drum: from the cache if it is ready, else synthesised live. */
-export function playDrum(dest, t, name, vel, rate = 1) {
+export function playDrum(dest, t, name, velIn, rate = 1) {
   const fn = DRUMS[name];
   if (!fn) return;
+  const vel = velIn * (DRUM_LEVEL[name] || 1);
   const variants = kit.buffers && kit.buffers.get(name);
   if (!variants || dest.context.sampleRate !== kit.rate) {
     fn(dest, t, vel);

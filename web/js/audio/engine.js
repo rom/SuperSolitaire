@@ -317,7 +317,12 @@ export function voice(dest, gain = 0) {
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const events = ['pointerdown', 'keydown', 'touchend'];
-  const onGesture = () => {
+  // Keys that browsers do not count as user activation: creating the
+  // context on them only produces "AudioContext was not allowed to start".
+  const NO_ACTIVATION = new Set(['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock',
+    'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Hyper', 'Super', 'Symbol', 'SymbolLock', 'OS']);
+  const onGesture = (ev) => {
+    if (ev && ev.type === 'keydown' && NO_ACTIVATION.has(ev.key)) return;
     unlock().then((ok) => {
       if (ok && S.ctx && S.ctx.state === 'running') {
         events.forEach((e) => window.removeEventListener(e, onGesture, true));

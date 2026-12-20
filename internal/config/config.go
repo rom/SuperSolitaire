@@ -126,7 +126,7 @@ func Defaults() *Config {
 		DefaultLanguage:   "en",
 		DefaultDifficulty: "normal",
 		DefaultVariant:    "klondike",
-		DefaultView:       "3d",
+		DefaultView:       "2d",
 		DefaultTheme:      "classic",
 		DefaultDeck:       "classic",
 		DefaultBack:       "royal",

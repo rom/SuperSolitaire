@@ -17,6 +17,7 @@ import { VARIANTS, FAMILIES, RULE_OPTIONS, optionKeys, defaultRules, variantById
 import { winnableSeed } from '../engine/solver.js';
 import { DECKS, BACKS, FELTS, faceCanvas, backCanvas, feltCanvas } from '../render/cardart.js';
 import { SCENES, sceneThumbnail } from '../art/scenes.js';
+import { flagSVG } from './flags.js';
 import { ROSTER, createCharacter, portraitSVG, characterForLevel } from '../art/characters.js';
 import { playCinematic, ENDINGS } from '../art/cinematics.js';
 import { playMusic, stopMusic } from '../audio/music.js';
@@ -52,7 +53,7 @@ export function clearScreen() {
 }
 
 function seg(name, options, value) {
-  return `<div class="seg" data-seg="${name}" role="radiogroup">${options.map(([v, label]) => `<button type="button" role="radio" aria-checked="${String(v) === String(value)}" data-v="${esc(v)}" class="${String(v) === String(value) ? 'on' : ''}">${esc(label)}</button>`).join('')}</div>`;
+  return `<div class="seg" data-seg="${name}" role="radiogroup">${options.map(([v, label]) => `<button type="button" role="radio" aria-checked="${String(v) === String(value)}" data-v="${esc(v)}" class="${String(v) === String(value) ? 'on' : ''}">${typeof label === 'object' ? label.html : esc(label)}</button>`).join('')}</div>`;
 }
 
 function wireSegs(el, onChange) {
@@ -118,7 +119,7 @@ function showHost(id) {
   if (!settings().showCharacter || !id) return;
   const box = $('host');
   try {
-    host = createCharacter(id, { size: 220 });
+    host = createCharacter(id);
     host.id = id;
     box.innerHTML = '';
     box.appendChild(host.el);
@@ -237,10 +238,21 @@ export function titleScreen() {
       <button class="btn" data-a="demo">${t('title.demo')}</button>
       ${inArcade() ? `<button class="btn ghost" data-a="arcade">${t('title.exitArcade')}</button>` : ''}
     </nav>
-    <div class="title-foot"><div class="lang">${seg('lang', Object.entries(LANGS), settings().lang)}</div><small>${t('title.hint')}</small></div>
+    <div class="title-foot"><small>${t('title.hint')}</small></div>
   </div>
   <div class="title-cast" aria-hidden="true">${C.VENUES.map((v) => { const c = ROSTER.find((r) => r.scene === v && r.kind === 'host'); return c ? `<div class="cast-p">${portraitSVG(c.id, 96)}</div>` : ''; }).join('')}</div>`, { cls: 'title' });
-  wireSegs(el, (k, v) => { setSetting('lang', v); setLang(v); applyI18n(); titleScreen(); });
+  // Language flags in the top corner: one click switches the whole game.
+  const flags = document.createElement('div');
+  flags.className = 'lang-flags';
+  flags.setAttribute('role', 'radiogroup');
+  flags.setAttribute('aria-label', t('settings.language'));
+  flags.innerHTML = Object.entries(LANGS).map(([code, name]) => `<button type="button" role="radio" class="flag ${code === settings().lang ? 'on' : ''}" aria-checked="${code === settings().lang}" data-lang="${code}" title="${esc(name)}" aria-label="${esc(name)}">${flagSVG(code)}</button>`).join('');
+  el.appendChild(flags);
+  flags.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lang]');
+    if (!b || b.dataset.lang === settings().lang) return;
+    setSetting('lang', b.dataset.lang); setLang(b.dataset.lang); applyI18n(); sfx('click'); titleScreen();
+  });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
@@ -559,7 +571,7 @@ export function quickPlayScreen() {
   });
 }
 
-async function playQuick(variantId, seed) {
+export async function playQuick(variantId, seed) {
   const v = variantById(variantId);
   const rules = { ...defaultRules(v), ...rulesFor(v.id) };
   const venue = settings().quickVenue && settings().quickVenue !== 'auto' ? settings().quickVenue : C.VENUES[seed % C.VENUES.length];
@@ -572,7 +584,7 @@ async function playQuick(variantId, seed) {
   endMatch();
   if (res.reason === 'quit') return quickPlayScreen();
   recordStat(v.id, res);
-  if (res.won) await cinematic({ type: 'levelWin', level: (seed % C.LEVELS) + 1, title: tr(v.name), stats: { score: res.score, time: fmtTime(res.seconds), moves: res.moves } });
+  if (res.won) await cinematic({ type: 'levelWin', quick: true, level: (seed % C.LEVELS) + 1, title: tr(v.name), stats: { score: res.score, time: fmtTime(res.seconds), moves: res.moves } });
   const el = mount('qresult', `<div class="panel small">
     <h3>${res.won ? t('result.won') : t('result.lost')}</h3>
     <table class="kv"><tr><td>${t('common.score')}</td><td>${res.score}</td></tr><tr><td>${t('common.time')}</td><td>${fmtTime(res.seconds)}</td></tr><tr><td>${t('common.moves')}</td><td>${res.moves}</td></tr>
@@ -632,7 +644,7 @@ export function settingsScreen(back, tab = 'game') {
   const tabs = ['game', 'look', 'cards', 'sound', 'keys'];
   const body = {
     game: `
-      <div class="field"><span class="lbl">${t('settings.language')}</span>${seg('lang', Object.entries(LANGS), s.lang)}</div>
+      <div class="field"><span class="lbl">${t('settings.language')}</span>${seg('lang', Object.entries(LANGS).map(([code, name]) => [code, { html: `<span class="flag-ic">${flagSVG(code)}</span>${esc(name)}` }]), s.lang)}</div>
       <div class="field"><span class="lbl">${t('common.difficulty')}</span>${seg('difficulty', C.DIFFICULTIES.map((d) => [d, t('diff.' + d)]), s.difficulty)}</div>
       <div class="field"><span class="lbl">${t('settings.tapMode')}</span>${seg('tapMode', [['auto', t('settings.tap.auto')], ['select', t('settings.tap.select')]], s.tapMode)}</div>
       <div class="field"><span class="lbl">${t('settings.speed')}</span>${seg('speed', ['slow', 'normal', 'fast'].map((v) => [v, t('settings.speed.' + v)]), s.speed)}</div>

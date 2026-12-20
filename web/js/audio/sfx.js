@@ -268,6 +268,13 @@ const VERB = {
   foundation: 0.18, whoosh: 0.15, undo: 0.12,
 };
 
+/** Output trims (measured peak levels → a consistent hierarchy: UI ticks quiet, card sounds moderate, rewards on top). */
+const TRIM = {
+  deal: 0.45, flip: 2.4, pickup: 3.4, place: 2.5, foundation: 1.17, stock: 1.24, recycle: 0.62, shuffle: 0.67,
+  click: 5, hover: 4.5, tick: 3.16, whoosh: 0.85, invalid: 0.45, undo: 1, hint: 0.67, combo: 0.62, star: 0.65,
+  coin: 2.07, levelup: 0.7, win: 0.6, lose: 1, cheer: 0.72,
+};
+
 const SFX = {
   deal(d, t, o) {
     const v = o.v;
@@ -450,7 +457,7 @@ export function sfx(name, opts = {}) {
   const vel = Math.min(1, Math.max(0, opts.vel === undefined ? 1 : Number(opts.vel) || 0));
   const rate = Math.min(3, Math.max(0.3, Number(opts.rate) || 1));
   const out = ctx.createGain();
-  out.gain.value = 1;
+  out.gain.value = TRIM[name] || 1;
   const pan = ctx.createStereoPanner();
   pan.pan.value = Math.min(1, Math.max(-1, Number(opts.pan) || 0));
   const send = ctx.createGain();

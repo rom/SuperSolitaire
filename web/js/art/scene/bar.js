@@ -8,8 +8,8 @@
 //         bulbs, jukebox lights, drifting haze, bottle glints.
 
 import {
-  css, mix, lighten, darken, linear, radial, glow, glowEllipse, lightCone, roundRect, catenary, plaster, woodGrain,
-  plankFloor, brickWall, drawBottle, makeNeonSprite, drawSprite, puff,
+  css, mix, lighten, darken, linear, radial, glow, glowEllipse, roundRect, catenary, plaster, woodGrain,
+  plankFloor, brickWall, drawBottle, makeNeonSprite, drawSprite, puff, makeConeSprite, drawConeSprite,
 } from './kit.js';
 
 const WOOD = '#5a2e16';
@@ -41,7 +41,7 @@ export default {
     st.juke = { x: W - Math.max(86 * s, W * 0.07), foot: st.floorY + 70 * s, w: 130 * s, h: 250 * s };
     st.neons = [
       { spr: makeNeonSprite('Beer', 64 * s, env.nc('#ffb020'), env.dpr), x: W - Math.max(140 * s, W * 0.095), y: st.ceil + 96 * s, ph: rng() * 6, flick: 0 },
-      { spr: makeNeonSprite('OPEN', 40 * s, env.nc('#ff2a6a'), env.dpr, '"Arial Black", Impact, sans-serif'), x: st.barX1 + (W - st.barX1) * 0.42, y: st.ceil + 70 * s, ph: rng() * 6, flick: 0 },
+      { spr: makeNeonSprite('OPEN', 40 * s, env.nc('#ff2a6a'), env.dpr, '"Arial Black", Impact, sans-serif'), x: portrait ? W * 0.45 : st.barX1 + (W - st.barX1) * 0.42, y: st.ceil + (portrait ? 120 : 70) * s, ph: rng() * 6, flick: 0 },
       { spr: makeNeonSprite('Cocktails', 40 * s, env.nc('#38d8ff'), env.dpr), x: Math.max(150 * s, W * 0.11), y: st.ceil + 22 * s, ph: rng() * 6, flick: 0 },
     ];
     // a neon pint glass icon next to the Beer sign
@@ -50,6 +50,8 @@ export default {
     st.pendants = [];
     const np = portrait ? 2 : 4;
     for (let i = 0; i < np; i++) st.pendants.push({ x: st.barX1 * ((i + 0.6) / (np + 0.2)), y: st.ceil + (portrait ? 70 : 110) * s, ph: rng() * 6, sw: rng() * 6 });
+    // light cone under each pendant, pre-rendered
+    st.cone = makeConeSprite(Math.max(10, st.counterTop - st.pendants[0].y - 14 * s), 0.42, '#ffc070', 0.16, env.dpr);
     // string lights along the ceiling
     st.bulbs = [];
     const spans = Math.max(3, Math.round(W / (360 * s)));
@@ -61,7 +63,7 @@ export default {
     st.spans = spans;
     // haze puffs drifting through the light
     st.haze = [];
-    for (let i = 0; i < Math.round(22 * env.pm) + 3; i++) st.haze.push({ u: rng(), v: rng.range(0.1, 0.75), r: rng.range(120, 260) * s, sp: rng.range(0.004, 0.012), ph: rng() * 6 });
+    for (let i = 0; i < Math.round(8 * env.pm) + 2; i++) st.haze.push({ u: rng(), v: rng.range(0.1, 0.75), r: rng.range(140, 260) * s, sp: rng.range(0.004, 0.012), ph: rng() * 6 });
     // glints on bottles (set in bake)
     st.glints = [];
     st.rng = rng;
@@ -133,6 +135,11 @@ export default {
     for (const n of st.neons) drawSprite(g, n.spr, n.x, n.y);
     g.restore();
     env.grade(g);
+    // steady light spill (after the grade so it stays bright)
+    glow(g, st.neons[0].x, st.neons[0].y + 20 * s, 260 * s, env.nc('#ff9a20'), 0.18);
+    glow(g, st.neons[1].x, st.neons[1].y, 160 * s, env.nc('#ff2a6a'), 0.16);
+    glow(g, st.neons[2].x, st.neons[2].y, 200 * s, env.nc('#38d8ff'), 0.14);
+    for (const y of st.shelfYs) glowEllipse(g, st.barX1 / 2, y - 18 * s, st.barX1 * 0.55, 30 * s, '#ffa050', 0.16);
   },
 
   bakeFront(g, env, st) {
@@ -265,7 +272,7 @@ export default {
       const sw = Math.sin(t * 0.6 + p.sw) * 0.02;
       const lx = p.x + Math.sin(sw) * (p.y - st.ceil), ly = p.y;
       const fl = 0.95 + 0.05 * Math.sin(t * 3 + p.ph);
-      if (env.quality > 0) lightCone(g, lx, ly + 14 * s, sw, st.counterTop - ly, 0.42, '#ffc070', 0.16 * fl);
+      if (env.quality > 0) drawConeSprite(g, st.cone, lx, ly + 14 * s, sw, fl);
       g.strokeStyle = css('#050302');
       g.lineWidth = 1.5 * s;
       g.beginPath();
@@ -323,13 +330,13 @@ export default {
       g.restore();
       glow(g, p.x, p.y, 110 * s, env.nc('#ff9a20'), 0.25 * a);
     }
-    // coloured spill of the signs on the brick
-    glow(g, st.neons[0].x, st.neons[0].y + 20 * s, 260 * s, env.nc('#ff9a20'), 0.18 + beat * 0.08);
-    glow(g, st.neons[1].x, st.neons[1].y, 160 * s, env.nc('#ff2a6a'), 0.16 + beat * 0.06);
-    glow(g, st.neons[2].x, st.neons[2].y, 200 * s, env.nc('#38d8ff'), 0.14 + beat * 0.06);
-    // ----- back-bar LED strips
-    for (const y of st.shelfYs || []) {
-      glowEllipse(g, st.barX1 / 2, y - 18 * s, st.barX1 * 0.55, 30 * s, '#ffa050', 0.16 + beat * 0.06);
+    // coloured spill of the signs and the back-bar LED strips: the steady
+    // part is baked into the back layer, only the beat pulse is added here
+    if (beat > 0.03) {
+      glow(g, st.neons[0].x, st.neons[0].y + 20 * s, 260 * s, env.nc('#ff9a20'), beat * 0.08);
+      glow(g, st.neons[1].x, st.neons[1].y, 160 * s, env.nc('#ff2a6a'), beat * 0.06);
+      glow(g, st.neons[2].x, st.neons[2].y, 200 * s, env.nc('#38d8ff'), beat * 0.06);
+      for (const y of st.shelfYs || []) glowEllipse(g, st.barX1 / 2, y - 18 * s, st.barX1 * 0.55, 30 * s, '#ffa050', beat * 0.06);
     }
     // bottle glints
     for (const gl of st.glints) {
@@ -350,7 +357,7 @@ export default {
       for (const hz of st.haze) {
         const x = ((hz.u + t * hz.sp) % 1.3) * W * 1.0 - W * 0.15;
         const y = hz.v * H + Math.sin(t * 0.2 + hz.ph) * 20 * s;
-        puff(g, x, y, hz.r, env.nc('#c8a890'), 0.05);
+        puff(g, x, y, hz.r, env.nc('#c8a890'), 0.08);
       }
     }
   },

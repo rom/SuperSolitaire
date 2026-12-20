@@ -23,7 +23,7 @@ func TestDefaultsValid(t *testing.T) {
 	if cmd.Version || cmd.PrintConfig || cmd.CheckConfig {
 		t.Fatal("no command expected")
 	}
-	if c.Listen != "127.0.0.1" || c.Port != 8080 || c.DataDir != "data" || c.DefaultView != "3d" ||
+	if c.Listen != "127.0.0.1" || c.Port != 8080 || c.DataDir != "data" || c.DefaultView != "2d" ||
 		c.DefaultVariant != "klondike" || c.DefaultDifficulty != "normal" || !c.Sandbox || c.MaxNameLength != 16 {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}

@@ -968,3 +968,15 @@ export const THEMES = {
     drums: 'bossaSlow', plans: { A: 'A8', B: 'B8' },
   }),
 };
+
+/**
+ * Mastering trims in dB, measured: every track rendered offline (first 16 s)
+ * and brought to about -18 LUFS at the default music volume (bosses -17).
+ */
+export const MIX_TRIM = {
+  L01: -0.8, L02: -2.2, L03: -1.8, L04: -1.9, L05: -0.8, L06: -1.1, L07: -1.5, L08: -0.3, L09: -0.3,
+  L10: -1.8, L11: 0.2, L12: -1.5, L13: -0.9, L14: -0.5, L15: -0.4, L16: -1.4, L17: 1.2, L18: 3.0, L19: -1.6,
+  L20: -1.8, L21: -1.1, L22: -1.2, L23: -1.5, L24: -1.3, L25: -1.4, L26: 0.3, L27: -1.1, L28: -0.7,
+  L29: -1.0, L30: -2.6, L31: -1.0, L32: 2.2, L33: 0.2, L34: -0.5, L35: -1.2, L36: -1.4, L37: -0.3, L38: -1.5,
+  L39: -1.9, L40: -1.3, title: -1.5, menu: -0.9, victory: -0.3, gameover: 2.5,
+};

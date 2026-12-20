@@ -136,7 +136,7 @@ change them in the in-game settings, which are stored in the browser)
 | `default-language` | `en` | `en`, `sv` |
 | `default-difficulty` | `normal` | `super_easy`, `easy`, `normal`, `hard`, `super_hard`, `insane` |
 | `default-variant` | `klondike` | `klondike`, `vegas`, `thumbandpouch`, `whitehead`, `canfield`, `freecell`, `bakersgame`, `eightoff`, `seahaven`, `spider`, `spiderette`, `scorpion`, `yukon`, `russian`, `alaska`, `fortythieves`, `lucas`, `castle`, `labellelucie`, `golf`, `tripeaks`, `pyramid`, `acesup` |
-| `default-view` | `3d` | `2d`, `3d` |
+| `default-view` | `2d` | `2d`, `3d` |
 | `default-theme` | `classic` | `classic`, `royal`, `sunset`, `ocean`, `neon`, `noir`, `contrast` |
 | `default-deck` | `classic` | card face design id (`[a-z0-9][a-z0-9_-]{0,31}`) |
 | `default-back` | `royal` | card back design id (same syntax) |

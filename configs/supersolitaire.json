@@ -21,7 +21,7 @@
   "default-language": "en",
   "default-difficulty": "normal",
   "default-variant": "klondike",
-  "default-view": "3d",
+  "default-view": "2d",
   "default-theme": "classic",
   "default-deck": "classic",
   "default-back": "royal",

@@ -37,7 +37,7 @@ import {
   scaleStep, fitRange, keyName,
 } from './theory.js';
 import {
-  VENUES, INSTRUMENT_RANGES, LEAD_RANGE, CELLS, DRUMSETS, PROGS, PLANS, levelStyle, THEMES,
+  VENUES, INSTRUMENT_RANGES, LEAD_RANGE, CELLS, DRUMSETS, PROGS, PLANS, levelStyle, THEMES, MIX_TRIM,
 } from './styles.js';
 
 export { VENUES, INSTRUMENT_RANGES };
@@ -211,21 +211,22 @@ class Composer {
       const ch = this.chordAt(abs + ant);
       const pcs = chordScale(this.scale, ch);
       if (k === 0) {
-        m = nearestIn(start, ch.pcs, opts.bias || 1);
+        m = fitRange(nearestIn(start, ch.pcs, opts.bias || 1), ch.pcs, lo, hi);
       } else {
         const step = ints[k - 1] || 0;
-        m = scaleStep(m, step, pcs);
-        if (!pcs.includes(mod12(m))) m = nearestIn(m, pcs);
+        const prev = m;
+        m = scaleStep(prev, step, pcs);
+        // out of range: mirror the step (melodic reflection), then fold by octaves
+        if (m > hi || m < lo) m = scaleStep(prev, -step, pcs);
+        m = fitRange(m, pcs, lo, hi);
       }
       if (this.strong((base + r.pos) % this.spb, r.len) || r.len >= this.beat * 1.5) {
         const dir = k > 0 && ints[k - 1] < 0 ? -1 : 1;
-        m = nearestIn(m, ch.pcs, dir);
+        let c = nearestIn(m, ch.pcs, dir);
+        if (c > hi || c < lo) c = nearestIn(m, ch.pcs, -dir);
+        if (c > hi || c < lo) c = fitRange(c, ch.pcs, lo, hi);
+        m = c;
       }
-      // keep inside the range: fold back by a step towards the middle
-      if (m > hi) m = nearestIn(fitRange(m - 3, pcs, lo, hi), pcs, -1);
-      if (m < lo) m = nearestIn(fitRange(m + 3, pcs, lo, hi), pcs, 1);
-      m = clamp(m, lo, hi);
-      if (!pcs.includes(mod12(m))) m = fitRange(nearestIn(m, pcs), pcs, lo, hi);
       if (first === null) first = m;
       const vel = this.strong((base + r.pos) % this.spb, r.len) ? 0.92 : 0.76;
       notes.push({ s: base + r.pos, d: r.len, m, v: vel });
@@ -250,6 +251,10 @@ class Composer {
     ons.forEach((o, k) => {
       const back = n - 1 - k;
       let m = back === 0 ? goal : scaleStep(goal, fromAbove ? back : -back, pcs);
+      if (back && this.strong(base + o.pos, o.len)) {
+        const chHere = this.chordAt(secStart + base + o.pos);
+        m = nearestIn(m, chHere.pcs, fromAbove ? 1 : -1);
+      }
       m = clamp(m, lo, hi);
       notes.push({ s: base + o.pos, d: o.len + (back === 0 ? 2 : 0), m, v: back === 0 ? 0.95 : 0.8 });
     });
@@ -389,8 +394,8 @@ class Composer {
         target.push({ s: from + k * pickupLen, d: pickupLen, m, v: 0.7 + 0.05 * k });
       }
     });
-    this.parts.push({ id: 'lead', inst: this.leadInst, kind: 'notes', vol: this.st.lead.vol || 0.55, pan: this.st.lead.pan || 0.05, verb: 1, legato: 0.92, events: lead });
-    if (alt.length) this.parts.push({ id: 'lead2', inst: this.altInst, kind: 'notes', vol: this.st.lead.vol || 0.55, pan: -0.05, verb: 1, legato: 0.92, events: alt });
+    this.parts.push({ id: 'lead', inst: this.leadInst, kind: 'notes', vol: this.st.lead.vol || 0.8, pan: this.st.lead.pan || 0.05, verb: 1, legato: 0.92, events: lead });
+    if (alt.length) this.parts.push({ id: 'lead2', inst: this.altInst, kind: 'notes', vol: this.st.lead.vol || 0.8, pan: -0.05, verb: 1, legato: 0.92, events: alt });
     if (fills.length) this.parts.push({ id: 'fill', inst: this.fillInst(), kind: 'notes', vol: 0.42, pan: 0.18, verb: 1, legato: 0.85, events: fills });
   }
 
@@ -465,7 +470,7 @@ class Composer {
         events.push({ s, d: o.len, m, v });
       }
     }
-    this.parts.push({ id: 'bass', inst: b.inst, kind: 'notes', vol: b.vol || 0.75, pan: 0, verb: 0.15, legato: 0.92, events });
+    this.parts.push({ id: 'bass', inst: b.inst, kind: 'notes', vol: (b.vol || 0.75) * 0.8, pan: 0, verb: 0.15, legato: 0.92, events });
   }
 
   // -- comping ------------------------------------------------------------
@@ -611,7 +616,7 @@ class Composer {
       }
     }
     events.sort((a, b) => a.s - b.s);
-    this.parts.push({ id: 'drums', inst: 'drums', kind: 'drums', vol: this.st.drumVol || 0.7, pan: 0, verb: 0.35, events });
+    this.parts.push({ id: 'drums', inst: 'drums', kind: 'drums', vol: this.st.drumVol || 0.55, pan: 0, verb: 0.35, events });
   }
 
   build() {
@@ -647,6 +652,11 @@ class Composer {
         boss: !!st.boss,
       },
       sections: this.sections.map((s) => ({ label: s.label, start: s.start, bars: s.bars })),
+      // chord per half bar: [{sym, root, pcs}] (for tests and visualisers)
+      harmony: Array.from({ length: this.bars * 2 }, (_, i) => {
+        const ch = this.chordAt(i * (this.spb / 2));
+        return { sym: ch.sym, root: ch.root, pcs: ch.pcs };
+      }),
       parts: this.parts,
     };
   }
@@ -732,6 +742,7 @@ export function compose(x) {
     const st = levelStyle(level);
     score = new Composer(st, hashStr(`super-solitaire:${level}:${st.venue}`)).build();
   }
+  score.gain = Math.pow(10, (MIX_TRIM[key] || 0) / 20);
   cache.set(key, score);
   return score;
 }

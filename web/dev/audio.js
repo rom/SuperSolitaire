@@ -109,8 +109,16 @@ async function render(what, seconds = 20, { sfxName = null, rate = 44100, setup 
     if (setup) setup(sfx);
     else sfx(sfxName);
   } else if (what !== null) {
+    // pump the scheduler in chunks, as the live lookahead timer does
     playMusic(what);
-    scheduleMusicUntil(seconds);
+    const CHUNK = 0.5;
+    for (let t = CHUNK; t < seconds; t += CHUNK) {
+      ctx.suspend(t).then(() => {
+        scheduleMusicUntil(t + CHUNK + 0.1);
+        ctx.resume();
+      });
+    }
+    scheduleMusicUntil(CHUNK + 0.1);
   }
   const buf = await ctx.startRendering();
   setSolo(null);

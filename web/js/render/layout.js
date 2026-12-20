@@ -140,6 +140,19 @@ export function buildView(st, opts = {}) {
     }
     case 'freecell': {
       const top = cells.length + fnd.length;
+      if (top > tab.length + 1) {
+        // Many cells (Eight Off): cells above the columns, foundations down the right side.
+        const nCols = Math.max(tab.length, cells.length);
+        const side = nCols * COL + 0.3;
+        width = side + CARD_W;
+        const viewH = viewHFor(width);
+        cells.forEach((c, k) => { placeFan(placed, c, k * COL, 0, 'stack'); slot(c, k * COL, 0, CARD_W, CARD_H, { empty: 'cell' }); });
+        const fy = Math.min(CARD_H + 0.12, Math.max(0.6, (viewH - CARD_H) / Math.max(1, fnd.length - 1)));
+        fnd.forEach((f, k) => { placeFan(placed, f, side, k * fy, 'stack', null, { thick: 0.002 }); slot(f, side, k * fy, CARD_W, CARD_H, { empty: fEmpty }); });
+        height = Math.max(height, (fnd.length - 1) * fy + CARD_H);
+        columns(tab, ((nCols - tab.length) * COL) / 2, CARD_H + ROW_GAP, viewH);
+        break;
+      }
       const nCols = Math.max(tab.length, top + (top > tab.length ? 0.4 : 0));
       width = nCols * COL - (COL - CARD_W);
       const viewH = viewHFor(width);

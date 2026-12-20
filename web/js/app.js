@@ -45,7 +45,12 @@ export function setScene(id, opts = {}) {
 
 export function resizeScene() {
   if (!app.scene) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, settings().quality === 'low' ? 1 : 2);
+  // The backdrop is soft and mostly covered by the table: cap its pixel count
+  // (about 1440p) so 4K TVs and high-DPI phones keep their frame rate.
+  let dpr = Math.min(window.devicePixelRatio || 1, settings().quality === 'low' ? 1 : 2);
+  const cap = settings().quality === 'high' ? 3.7e6 : 2.1e6;
+  const px = innerWidth * innerHeight * dpr * dpr;
+  if (px > cap) dpr *= Math.sqrt(cap / px);
   app.scene.resize(innerWidth, innerHeight, dpr);
 }
 
