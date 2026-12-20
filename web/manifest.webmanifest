@@ -1,0 +1,11 @@
+{
+  "name": "Super Solitaire",
+  "short_name": "Solitaire",
+  "description": "Solitaire in 23 variants, 40 levels, 2D and 3D.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#08160e",
+  "theme_color": "#08160e",
+  "icons": [{ "src": "img/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

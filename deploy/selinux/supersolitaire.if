@@ -1,0 +1,33 @@
+## <summary>Super Solitaire game server.</summary>
+
+########################################
+## <summary>
+##	Read the Super Solitaire configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`supersolitaire_read_config',`
+	gen_require(`
+		type supersolitaire_etc_t;
+	')
+	read_files_pattern($1, supersolitaire_etc_t, supersolitaire_etc_t)
+')
+
+########################################
+## <summary>
+##	Write ACME challenge files into the Super Solitaire webroot
+##	(for certbot/lego in webroot mode).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`supersolitaire_manage_acme',`
+	gen_require(`
+		type supersolitaire_acme_t;
+	')
+	manage_files_pattern($1, supersolitaire_acme_t, supersolitaire_acme_t)
+	manage_dirs_pattern($1, supersolitaire_acme_t, supersolitaire_acme_t)
+')

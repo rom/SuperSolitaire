@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Solitaire – audio lab</title>
+<style>
+  :root { color-scheme: dark; --bg: #10261c; --card: #183a2a; --ink: #f2efe4; --gold: #e6c068; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: radial-gradient(#1d4a35, var(--bg)); color: var(--ink); min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1rem 1.5rem; background: #0b1c14cc; position: sticky; top: 0; z-index: 1; }
+  h1 { font-size: 1.3rem; margin: 0; color: var(--gold); }
+  h2 { margin: 1.2rem 1.5rem .4rem; font-size: 1.05rem; color: var(--gold); }
+  label { display: inline-flex; gap: .4rem; align-items: center; }
+  #beat { width: 22px; height: 22px; border-radius: 50%; background: var(--gold); opacity: .15; }
+  #now { flex: 1 1 18rem; min-width: 12rem; font-size: .9rem; opacity: .9; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; padding: 0 1.5rem; }
+  button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid #2f6a4f; border-radius: .5rem; padding: .5rem .7rem; text-align: left; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: var(--gold); outline: none; }
+  button.playing { background: #3a5a2a; border-color: var(--gold); }
+  .t small { display: block; opacity: .7; font-size: .78rem; }
+  .boss { color: #ff9b7a; }
+  .sfx button { text-align: center; }
+  footer { padding: 1.5rem; opacity: .6; font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Super Solitaire · audio lab</h1>
+  <div id="beat" title="getBeat()"></div>
+  <label>Music <input id="mv" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+  <label>SFX <input id="sv" type="range" min="0" max="1" step="0.01" value="0.9"></label>
+  <label><input id="mute" type="checkbox"> Mute</label>
+  <button id="stop">■ Stop music</button>
+  <div id="now">Click anything to unlock audio.</div>
+</header>
+<h2>Themes &amp; stings</h2>
+<div class="grid" id="themes"></div>
+<h2>Level tracks (40)</h2>
+<div class="grid" id="tracks"></div>
+<h2>Sound effects</h2>
+<div class="grid sfx" id="sfx"></div>
+<footer>All sounds are synthesised in the browser with WebAudio. <code>window.audioLab.render(track, seconds)</code> renders offline to WAV.</footer>
+<script type="module" src="audio.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+[Unit]
+Description=Reload the Super Solitaire TLS certificate
+After=supersolitaire.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl reload supersolitaire.service
