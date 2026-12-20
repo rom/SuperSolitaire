@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Solitaire · character lab</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:radial-gradient(circle at 50% 0,#2a3a2e,#0e1410 70%);color:#eee;font:14px/1.4 system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:rgba(10,16,12,.92);backdrop-filter:blur(6px);padding:.6em 1em;display:flex;flex-wrap:wrap;gap:.4em;align-items:center;border-bottom:1px solid #2c4a36}
+  header h1{font-size:1.05em;margin:0 .8em 0 0;color:#ffd66b}
+  header button,header select{background:#203a2a;color:#eee;border:1px solid #3d6a4c;border-radius:.4em;padding:.3em .7em;cursor:pointer}
+  header button:hover{background:#2e5a3e}
+  header .sep{width:1px;height:1.6em;background:#3d6a4c;margin:0 .3em}
+  main{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,260px),1fr));gap:14px;padding:14px}
+  figure{margin:0;background:linear-gradient(180deg,#2a2a33,#15151a);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.4);position:relative}
+  figure.host{background:linear-gradient(180deg,#30402f,#141a14)}
+  figure.boss{background:linear-gradient(180deg,#3a1f3e,#140a16)}
+  .stage{height:calc(var(--cw,260px) * 1.25);position:relative;cursor:pointer}
+  figcaption{padding:.5em .8em .7em;font-size:13px}
+  figcaption b{color:#ffd66b}
+  figcaption small{display:block;opacity:.7}
+  .portraits{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 20px}
+  .portraits svg{border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a7a5e,#1a2a1c)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Character lab</h1>
+  <span id="anims"></span><span class="sep"></span>
+  <span id="moods"></span><span class="sep"></span>
+  <button id="say">say</button>
+  <select id="table"><option value="">no table</option><option value="1" selected>venue table</option></select>
+  <select id="size"><option value="200">S</option><option value="260" selected>M</option><option value="380">L</option><option value="560">XL</option></select>
+  <select id="lang"><option>en</option><option>sv</option></select>
+</header>
+<main id="grid"></main>
+<div class="portraits" id="portraits"></div>
+<script type="module" src="characters.js"></script>
+</body>
+</html>

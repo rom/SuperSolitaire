@@ -1,0 +1,8 @@
+/usr/local/bin/supersolitaire                       --  gen_context(system_u:object_r:supersolitaire_exec_t,s0)
+/etc/supersolitaire(/.*)?                               gen_context(system_u:object_r:supersolitaire_etc_t,s0)
+/etc/supersolitaire/tls(/.*)?                           gen_context(system_u:object_r:supersolitaire_cert_t,s0)
+/var/lib/supersolitaire(/.*)?                           gen_context(system_u:object_r:supersolitaire_var_lib_t,s0)
+/var/lib/private/supersolitaire(/.*)?                   gen_context(system_u:object_r:supersolitaire_var_lib_t,s0)
+/var/lib/supersolitaire-acme(/.*)?                      gen_context(system_u:object_r:supersolitaire_acme_t,s0)
+/usr/lib/systemd/system/supersolitaire.*            --  gen_context(system_u:object_r:supersolitaire_unit_file_t,s0)
+/etc/systemd/system/supersolitaire.*                --  gen_context(system_u:object_r:supersolitaire_unit_file_t,s0)

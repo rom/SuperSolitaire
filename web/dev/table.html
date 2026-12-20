@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Super Solitaire – table renderer dev page</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 14px system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f3e9d6; }
+  body {
+    /* a stand-in for the venue scene behind the table */
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255,190,110,0.35), transparent 60%),
+      repeating-linear-gradient(90deg, #3b2418 0 38px, #341f14 38px 40px),
+      #2a1810;
+  }
+  #stage { position: absolute; inset: 0 0 52px 0; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; display: flex; gap: 6px; align-items: center; padding: 0 8px;
+         background: rgba(10,6,4,0.78); backdrop-filter: blur(6px); overflow-x: auto; white-space: nowrap; }
+  button, select { font: inherit; color: #f3e9d6; background: #4a2f1c; border: 1px solid #8a6238; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button:hover { background: #5d3c24; }
+  label { opacity: 0.8; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="bar">
+  <button id="mode">3D</button>
+  <button id="deal">Deal animation</button>
+  <button id="move">Move random card</button>
+  <button id="flip">Flip</button>
+  <button id="stock">Stock → waste</button>
+  <button id="drag">Drag</button>
+  <button id="hint">Glow</button>
+  <button id="shake">Shake</button>
+  <button id="pulse">Pulse</button>
+  <label>Deck <select id="deck"></select></label>
+  <label>Back <select id="back"></select></label>
+  <label>Felt <select id="felt"></select></label>
+</div>
+<script type="module" src="./table.js"></script>
+</body>
+</html>

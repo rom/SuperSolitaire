@@ -1,0 +1,88 @@
+# SELinux policy module for the Super Solitaire game server.
+# Build & install: deploy/selinux/build.sh [PORTS]   (needs selinux-policy-devel)
+#
+# The server runs in its own domain supersolitaire_t. It may bind its own port
+# (supersolitaire_port_t, plus the standard http ports for 80/443), read its
+# configuration and TLS files, read the ACME webroot and manage its state
+# directory. It cannot execute programs, connect anywhere or read other
+# services' data.
+policy_module(supersolitaire, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type supersolitaire_t;
+type supersolitaire_exec_t;
+init_daemon_domain(supersolitaire_t, supersolitaire_exec_t)
+
+type supersolitaire_etc_t;
+files_config_file(supersolitaire_etc_t)
+
+type supersolitaire_cert_t;
+files_type(supersolitaire_cert_t)
+
+# high score table
+type supersolitaire_var_lib_t;
+files_type(supersolitaire_var_lib_t)
+
+# Let's Encrypt webroot (written by certbot/lego, read by the server)
+type supersolitaire_acme_t;
+files_type(supersolitaire_acme_t)
+
+# the game port(s):  semanage port -a -t supersolitaire_port_t -p tcp 8080
+type supersolitaire_port_t;
+corenet_port(supersolitaire_port_t)
+
+type supersolitaire_unit_file_t;
+systemd_unit_file(supersolitaire_unit_file_t)
+
+########################################
+# Local policy
+########################################
+
+# the built-in sandbox: drop capabilities, set rlimits, switch user when
+# started as root
+allow supersolitaire_t self:process { signal_perms setrlimit setcap getcap getsched };
+allow supersolitaire_t self:capability { net_bind_service setpcap setuid setgid chown };
+dontaudit supersolitaire_t self:capability { dac_override dac_read_search sys_admin };
+allow supersolitaire_t self:fifo_file rw_fifo_file_perms;
+allow supersolitaire_t self:unix_dgram_socket create_socket_perms;
+
+# listening sockets only (no name_connect anywhere)
+allow supersolitaire_t self:tcp_socket create_stream_socket_perms;
+corenet_tcp_bind_generic_node(supersolitaire_t)
+allow supersolitaire_t supersolitaire_port_t:tcp_socket name_bind;
+corenet_tcp_bind_http_port(supersolitaire_t)
+corenet_tcp_bind_http_cache_port(supersolitaire_t)
+corenet_sendrecv_all_client_packets(supersolitaire_t)
+
+read_files_pattern(supersolitaire_t, supersolitaire_etc_t, supersolitaire_etc_t)
+list_dirs_pattern(supersolitaire_t, supersolitaire_etc_t, supersolitaire_etc_t)
+read_files_pattern(supersolitaire_t, supersolitaire_cert_t, supersolitaire_cert_t)
+read_lnk_files_pattern(supersolitaire_t, supersolitaire_cert_t, supersolitaire_cert_t)
+list_dirs_pattern(supersolitaire_t, supersolitaire_cert_t, supersolitaire_cert_t)
+read_files_pattern(supersolitaire_t, supersolitaire_acme_t, supersolitaire_acme_t)
+list_dirs_pattern(supersolitaire_t, supersolitaire_acme_t, supersolitaire_acme_t)
+manage_files_pattern(supersolitaire_t, supersolitaire_var_lib_t, supersolitaire_var_lib_t)
+manage_dirs_pattern(supersolitaire_t, supersolitaire_var_lib_t, supersolitaire_var_lib_t)
+files_var_lib_filetrans(supersolitaire_t, supersolitaire_var_lib_t, { dir file })
+
+kernel_read_system_state(supersolitaire_t)
+kernel_read_kernel_sysctls(supersolitaire_t)
+dev_read_urand(supersolitaire_t)
+dev_read_rand(supersolitaire_t)
+dev_rw_null(supersolitaire_t)
+files_read_etc_files(supersolitaire_t)
+miscfiles_read_localization(supersolitaire_t)
+logging_send_syslog_msg(supersolitaire_t)
+fs_getattr_all_fs(supersolitaire_t)
+auth_read_passwd(supersolitaire_t)
+
+optional_policy(`
+	# certificates referenced from /etc/letsencrypt
+	miscfiles_read_generic_certs(supersolitaire_t)
+')
+
+# Deliberately absent: execute permissions on any file type, name_connect on
+# any port, and access to other services' files.
