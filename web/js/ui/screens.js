@@ -452,8 +452,9 @@ export async function playLevel(run) {
     saveRun(run);
     sfx('levelup');
     await cinematic({
-      type: 'levelWin', level,
-      stats: { score: gains.points, time: fmtTime(res.seconds), moves: res.moves, xpGained: gains.xp, stamina: gains.stamina, strength: gains.strength },
+      type: 'levelWin', level, title: tr(spec.name),
+      stats: { score: gains.points, time: fmtTime(res.seconds), moves: res.moves, xpGained: gains.xp,
+        stamina: { from: run.stats.stamina - gains.stamina, to: run.stats.stamina }, strength: { from: run.stats.strength - gains.strength, to: run.stats.strength } },
     });
     await levelResult(run, gains, res, spec);
     if (run.finished) {

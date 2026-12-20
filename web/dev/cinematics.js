@@ -1,6 +1,7 @@
 // Cinematics lab: play every film type and all 40 level-win endings.
 // URL parameters (for automated screenshots):
-//   ?type=levelWin&level=7[&ending=id|n][&t=seconds]   start at once; with t, freeze the film at t seconds
+//   ?type=levelWin&level=7[&ending=id|n]   start at once
+//   &quick     quick-play win ("You won!", variant name, no level number)
 //   &nostats   play without the stats panel
 //   &lang=sv
 import { playCinematic, ENDINGS } from '../js/art/cinematics.js';
@@ -72,6 +73,6 @@ window.__ready = true;
 if (q.get('type')) {
   const lvl = +q.get('level') || 1;
   const spec = specFor(q.get('type'), lvl, q.get('ending') || undefined);
-  if (q.has('t')) spec.freezeAt = +q.get('t');
+  if (q.has('quick')) { spec.quick = true; spec.title = 'Klondike'; }
   play(spec);
 }

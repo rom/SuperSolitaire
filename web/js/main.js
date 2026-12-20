@@ -6,6 +6,7 @@ import { getConfig } from './api.js';
 import { setArcadeMode, inArcade } from './arcade.js';
 import { app, resizeScene, toggleView, sheetOpen, preload3D, closeSheet } from './app.js';
 import { audio } from './audio/engine.js';
+import { sfx } from './audio/sfx.js';
 import { titleScreen, pauseMenu, helpScreen, stopDemo, toggleFullscreen, poke, isPauseOpen } from './ui/screens.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,6 +64,25 @@ addEventListener('resize', () => {
 });
 
 // Audio unlocks itself on the first real gesture (see audio/engine.js).
+
+// Sound cues from the films and the characters.
+const CINE_SFX = {
+  whoosh: ['whoosh'], pop: ['star'], clink: ['coin', { rate: 1.6 }], note: ['hint'], swat: ['place'], chime: ['foundation'],
+  card: ['flip'], cascade: ['deal'], firework: ['star', { rate: 0.7 }], launch: ['whoosh', { rate: 1.3 }], boom: ['shuffle', { rate: 0.5, vel: 1 }],
+  heartbeat: ['tick', { rate: 0.5 }], fanfare: ['levelup'], splash: ['whoosh', { rate: 0.6 }], applause: ['cheer'], reel: ['shuffle'],
+  jackpot: ['coin'], thunk: ['place', { rate: 0.7 }], ding: ['foundation', { rate: 1.5 }], tick: ['tick'], bell: ['combo'],
+  squawk: ['invalid', { rate: 1.6 }], buzz: ['invalid'], poof: ['whoosh', { rate: 1.8 }], lose: ['lose'], skip: ['click'], win: ['win'],
+};
+const CHAR_SFX = { clap: ['cheer', { vel: 0.4 }], cheer: ['cheer', { vel: 0.6 }], flick: ['flip'], riffle: ['shuffle'], bridge: ['shuffle', { rate: 1.2 }], slap: ['place'], grab: ['pickup'], release: ['place', { vel: 0.6 }] };
+let cueCount = 0;
+setInterval(() => { cueCount = 0; }, 250);
+function cue(map, name) {
+  const m = map[name];
+  if (!m || ++cueCount > 6) return; // a burst of particles must not become a wall of noise
+  sfx(m[0], m[1] || {});
+}
+addEventListener('ss-cine', (e) => cue(CINE_SFX, e.detail && e.detail.event));
+addEventListener('ss-char', (e) => cue(CHAR_SFX, e.detail && e.detail.event));
 
 // ------------------------------------------------------------ input routing
 function focusables(root) {

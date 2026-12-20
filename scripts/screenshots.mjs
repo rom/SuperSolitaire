@@ -63,8 +63,15 @@ async function main() {
   const mod = (page, fn, arg) => page.evaluate(fn, arg);
   // Start a cinematic and stop at time t (seconds) for a still.
   const cineAt = async (page, spec, t) => {
-    mod(page, async (spec) => { const C = await import('/js/art/cinematics.js'); const { app } = await import('/js/app.js'); app.cine = true; await C.playCinematic(document.getElementById('cine'), spec); }, spec);
+    mod(page, async (spec) => { const C = await import('/js/art/cinematics.js'); const { app } = await import('/js/app.js'); app.cine = true; try { await C.playCinematic(document.getElementById('cine'), spec); } finally { app.cine = null; document.getElementById('cine').innerHTML = ''; } }, spec).catch(() => {});
     await page.waitForTimeout(t * 1000);
+  };
+  // Skip a running film until it has closed.
+  const endCine = async (page) => {
+    for (let i = 0; i < 8; i++) {
+      if (!(await page.evaluate(() => !!document.querySelector('#cine > *')))) return;
+      await page.keyboard.press('Space'); await page.waitForTimeout(700);
+    }
   };
   const quick = async (page, variant, seed, venue, moves = 0, view = '2d') => {
     await mod(page, async ([v, seed, venue, view]) => {
@@ -101,8 +108,8 @@ async function main() {
       await page.keyboard.press('KeyH'); await page.waitForTimeout(350);
       await shot(page, 'hint');
     }
-    if (want('levelintro')) { await cineAt(page, { type: 'levelIntro', level: 2, title: 'Golf', name: 'Poolside Putt' }, 2.6); await shot(page, 'level-intro'); await page.keyboard.press('Space'); await page.waitForTimeout(700); }
-    if (want('boss')) { await cineAt(page, { type: 'bossIntro', level: 40 }, 3.4); await shot(page, 'boss-intro'); await page.keyboard.press('Space'); await page.waitForTimeout(700); }
+    if (want('levelintro')) { await cineAt(page, { type: 'levelIntro', level: 2, title: 'Golf', name: 'Poolside Putt' }, 2.6); await shot(page, 'level-intro'); await endCine(page); }
+    if (want('boss')) { await cineAt(page, { type: 'bossIntro', level: 40 }, 3.4); await shot(page, 'boss-intro'); await endCine(page); }
     if (want('endings')) {
       const levels = [1, 5, 9, 14, 18, 23, 27, 33, 38];
       const files = [];
@@ -110,12 +117,12 @@ async function main() {
         await cineAt(page, { type: 'levelWin', level: lv, title: 'Klondike', stats: { score: 1000 * lv, time: '3:21', moves: 120 } }, 2.2);
         const f = join(scratch, `ending-${lv}.png`); files.push(f);
         await page.screenshot({ path: f });
-        await page.keyboard.press('Space'); await page.waitForTimeout(300); await page.keyboard.press('Space'); await page.waitForTimeout(600);
         if (lv === 14) await shot(page, 'ending');
+        await endCine(page);
       }
       if (hasMontage) { execFileSync('montage', [...files, '-tile', '3x', '-geometry', '640x360+4+4', '-background', '#111', '-quality', '82', join(OUT, 'endings.jpg')]); console.log('  endings'); }
     }
-    if (want('finale')) { await cineAt(page, { type: 'finale', stats: { score: 2400000, time: '3:12:40', moves: 9120 } }, 4.5); await shot(page, 'finale'); await page.keyboard.press('Space'); await page.waitForTimeout(800); }
+    if (want('finale')) { await cineAt(page, { type: 'finale', stats: { score: 2400000, time: '3:12:40', moves: 9120 } }, 4.5); await shot(page, 'finale'); await endCine(page); }
     if (want('characters')) {
       await mod(page, async () => {
         const C = await import('/js/art/characters.js');

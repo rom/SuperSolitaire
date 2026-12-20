@@ -216,15 +216,14 @@ export async function bossIntro(S, spec) {
   S.shake(1.2);
   a.ch.play('bossEnter');
   await S.wait(1.0);
-  const ttl = S.ov.title(entry.name, entry.title, { cls: 'boss', kicker: L('Challenger', 'Utmanare') });
-  await S.wait(1.0);
-  const taunt = quoteOf(entry, 'greet');
-  if (taunt) a.ch.say(taunt, 2600);
-  await S.wait(1.6);
-  a.ch.play('taunt');
-  await S.wait(1.4);
+  const ttl = S.ov.title(entry.name, entry.title, { cls: 'boss', kicker: L(`Level ${level} · Challenger`, `Nivå ${level} · Utmanare`) });
+  await S.wait(2.2);
   ttl.hide();
   await S.wait(0.3);
+  const taunt = quoteOf(entry, 'greet');
+  if (taunt) a.ch.say(taunt, 2600);
+  a.ch.play('taunt');
+  await S.wait(2.6);
 }
 
 // ---------------------------------------------------------------------------
@@ -259,12 +258,12 @@ export async function levelLose(S, spec) {
   await S.wait(0.5);
   const ttl = S.ov.title(L('So close!', 'Så nära!'), L('Shuffle up and try again', 'Blanda om och försök igen'), { cls: 'lose', kicker: levelWord(level) });
   a.ch.play(entry.kind === 'boss' ? 'taunt' : 'facepalm');
-  await S.wait(1.6);
+  await S.wait(2.0);
+  ttl.hide();
   const q = quoteOf(entry, 'lose');
   if (q) a.ch.say(q, 2600);
   a.ch.play(entry.kind === 'boss' ? 'cheer' : 'shrug');
   await S.wait(2.4);
-  ttl.hide();
   if (spec.stats) {
     S.act();
     S.ov.hintEl.classList.remove('on');
@@ -308,11 +307,12 @@ export async function gameOver(S, spec) {
   const ttl = S.ov.title(L('Game Over', 'Spelet slut'), L('The deck always gets another shuffle.', 'Kortleken får alltid en ny blandning.'), { cls: 'lose mid' });
   await S.wait(1.4);
   a.ch.play('lose');
+  await S.wait(1.2);
+  ttl.hide();
   const q = quoteOf(entry, 'lose');
   if (q) a.ch.say(q, 2600);
-  await S.wait(3.2);
+  await S.wait(2.4);
   if (spec.stats) {
-    ttl.hide();
     S.act();
     S.ov.hintEl.classList.remove('on');
     S.ov.stats(spec.stats, L('Game over', 'Spelet slut'), spec.title || null);
@@ -355,9 +355,9 @@ export async function finale(S, spec) {
   q.ch.play('celebrate');
   let ttl = S.ov.title(L('Champion of Patience!', 'Tålamodets mästare!'), L('All forty levels conquered', 'Alla fyrtio nivåer avklarade'), { kicker: L('Grand finale', 'Stora finalen') });
   await S.wait(2.6);
+  ttl.hide();
   q.ch.say(L('Long live the new ruler of the deck!', 'Länge leve kortlekens nya härskare!'), 2600);
   await S.wait(2.6);
-  ttl.hide();
   S.removeActor(q);
   // act 2: the whole cast parades through, a few at a time
   const per = S.W / S.H < 1 ? 3 : 6;

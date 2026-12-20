@@ -1,7 +1,7 @@
 // Cinematics: DOM overlays — titles, captions, the stats panel, letterbox
 // bars and the skip hint. Text is real DOM text (crisp at any resolution,
 // readable by screen readers).
-import { tr } from '../../i18n.js';
+import { tr, getLang } from '../../i18n.js';
 
 let injected = false;
 export function injectCSS() {
@@ -197,7 +197,7 @@ export class Overlay {
       items.push({ it, v, value, fmt });
     };
     const s = stats || {};
-    add('sc', UI_TEXT.score, s.score, (x) => Math.round(x).toLocaleString());
+    add('sc', UI_TEXT.score, s.score, (x) => Math.round(x).toLocaleString(getLang() === 'sv' ? 'sv-SE' : 'en-US'));
     add('tm', UI_TEXT.time, s.time, fmtTime);
     add('mv', UI_TEXT.moves, s.moves, (x) => String(Math.round(x)));
     add('xp', UI_TEXT.xp, s.xpGained ?? s.xp, (x) => `+${Math.round(x)}`);

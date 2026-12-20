@@ -164,7 +164,8 @@ export class Stage {
   }
 
   placeActor(a) {
-    const h = a.h * this.H;
+    // never wider than the screen (portrait phones)
+    const h = Math.min(a.h, (1.05 * this.W) / (0.8 * this.H)) * this.H;
     a.wrap.style.height = `${h}px`;
     a.wrap.style.width = `${h * 0.8}px`;
     a.wrap.style.left = `${a.x * this.W}px`;
