@@ -121,13 +121,14 @@ export async function toggleView() {
 }
 
 // ------------------------------------------------------------ overlays
-let sheetEl = null;
-/** A modal card over the game (pause, dialogs). Returns its element. */
+let sheetEl = null, sheetHtml = null;
+/** A modal card over the game (pause, dialogs). html() gives its markup. Returns its element. */
 export function showSheet(html, cls = '') {
   closeSheet();
   sheetEl = document.createElement('div');
   sheetEl.className = 'scr dim ' + cls;
-  sheetEl.innerHTML = html;
+  sheetHtml = html;
+  sheetEl.innerHTML = html();
   $('screen').appendChild(sheetEl);
   const f = sheetEl.querySelector('button');
   if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
@@ -135,6 +136,17 @@ export function showSheet(html, cls = '') {
 }
 export function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; } }
 export const sheetOpen = () => !!sheetEl;
+/** The open card in the language chosen now. */
+export function redrawSheet() { if (sheetEl) retext(sheetEl, sheetHtml()); }
+
+/** Put the texts of html (the same markup in another language) into el; its listeners stay. */
+export function retext(el, html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const texts = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) out.push(w.currentNode); return out; };
+  const now = texts(tpl.content);
+  texts(el).forEach((n, i) => { if (now[i]) n.nodeValue = now[i].nodeValue; });
+}
 
 export function toast(msg) {
   const d = document.createElement('div');

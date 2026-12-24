@@ -68,6 +68,7 @@ const DEFAULTS = {
 };
 
 let s = { ...DEFAULTS };
+let autoLang = false; // the language follows the browser; never saved
 const listeners = new Set();
 
 export function loadSettings(server = {}) {
@@ -86,9 +87,11 @@ export function loadSettings(server = {}) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
   s = { ...base, ...saved };
-  if (!s.lang) {
-    const nav = (navigator.language || 'en').slice(0, 2);
-    s.lang = server.defaultLanguage || (nav === 'sv' ? 'sv' : 'en');
+  autoLang = !s.lang;
+  if (autoLang) {
+    // the first of the browser's languages that the game has; else the server's default
+    const nav = (navigator.languages || [navigator.language || '']).map((l) => l.slice(0, 2).toLowerCase());
+    s.lang = nav.find((l) => l === 'en' || l === 'sv') || server.defaultLanguage || 'en';
   }
   return s;
 }
@@ -96,11 +99,12 @@ export function loadSettings(server = {}) {
 export const settings = () => s;
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ }
+  try { localStorage.setItem(KEY, JSON.stringify(autoLang ? { ...s, lang: '' } : s)); } catch { /* private mode */ }
 }
 
 export function setSetting(k, v) {
   s[k] = v;
+  if (k === 'lang') autoLang = false;
   save();
   for (const fn of listeners) fn(k, v);
 }

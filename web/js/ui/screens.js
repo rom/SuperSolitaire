@@ -7,7 +7,7 @@ import {
   settings, setSetting, setRule, rulesFor, resetSettings, keys, bindKey, keyLabel, ACTIONS, THEMES, applyTheme,
 } from '../settings.js';
 import {
-  app, esc, setScene, showTable, getTable, toast, sleep, closeSheet, showSheet, confetti, preload3D,
+  app, esc, retext, redrawSheet, setScene, showTable, getTable, toast, sleep, closeSheet, showSheet, confetti, preload3D,
   refreshTableOptions, toggleView, fmtTime,
 } from '../app.js';
 import { Match } from '../game.js';
@@ -38,9 +38,11 @@ function mount(name, html, o = {}) {
   root.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'scr' + (o.dim ? ' dim' : '') + (o.cls ? ' ' + o.cls : '');
-  el.innerHTML = html;
+  el.innerHTML = typeof html === 'function' ? html() : html;
   root.appendChild(el);
-  app.screen = { name, el, onBack: o.onBack || null };
+  // after a change of language: the screen's own redraw, else new texts from html()
+  const redraw = o.redraw || (() => retext(el, html()));
+  app.screen = { name, el, redraw, onBack: o.onBack || null };
   el.addEventListener('click', (e) => { if (e.target.closest('button')) sfx('click'); });
   const first = el.querySelector('[autofocus], .btn.primary, button');
   if (first && !o.noFocus) setTimeout(() => first.focus({ preventScroll: true }), 30);
@@ -50,6 +52,16 @@ function mount(name, html, o = {}) {
 export function clearScreen() {
   $('screen').innerHTML = '';
   app.screen = null;
+}
+
+/** Switch the language everywhere and rebuild what is on screen. */
+export function switchLanguage(l) {
+  setSetting('lang', l);
+  setLang(l);
+  applyI18n();
+  $('hud-title').textContent = hudTitle();
+  if (app.match) app.match.updateHud();
+  if (app.screen) app.screen.redraw(); else redrawSheet();
 }
 
 function seg(name, options, value) {
@@ -67,7 +79,7 @@ function wireSegs(el, onChange) {
 
 function confirmBox(text) {
   return new Promise((resolve) => {
-    const el = showSheet(`<div class="panel small"><p>${esc(text)}</p><div class="row end"><button class="btn ghost" data-no>${t('common.cancel')}</button><button class="btn primary" data-yes>${t('common.ok')}</button></div></div>`);
+    const el = showSheet(() => `<div class="panel small"><p>${esc(text())}</p><div class="row end"><button class="btn ghost" data-no>${t('common.cancel')}</button><button class="btn primary" data-yes>${t('common.ok')}</button></div></div>`);
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-yes]')) { closeSheet(); resolve(true); }
       if (e.target.closest('[data-no]')) { closeSheet(); resolve(false); }
@@ -162,10 +174,12 @@ function hostReact(kind) {
 }
 
 // ------------------------------------------------------------ game UI
-function showGameUi(on, title = '') {
+let hudTitle = () => '';
+function showGameUi(on, title = () => '') {
   $('game-ui').hidden = !on;
   if (on) {
-    $('hud-title').textContent = title;
+    hudTitle = title;
+    $('hud-title').textContent = title();
     $('btn-view').textContent = settings().view === '3d' ? '2D' : '3D';
   }
 }
@@ -206,7 +220,7 @@ function runGame({ st, mode, spec, title, characterId }) {
 }
 
 function stuckDialog(m) {
-  const el = showSheet(`<div class="panel small">
+  const el = showSheet(() => `<div class="panel small">
     <h3>${t('game.stuckTitle')}</h3><p>${t('game.stuckText')}</p>
     <div class="row end"><button class="btn" data-undo>${t('game.undo')}</button><button class="btn" data-restart>${t('game.restart')}</button><button class="btn primary" data-giveup>${t('game.giveUp')}</button></div></div>`);
   el.addEventListener('click', (e) => {
@@ -240,19 +254,7 @@ export function titleScreen() {
     </nav>
     <div class="title-foot"><small>${t('title.hint')}</small></div>
   </div>
-  <div class="title-cast" aria-hidden="true">${C.VENUES.map((v) => { const c = ROSTER.find((r) => r.scene === v && r.kind === 'host'); return c ? `<div class="cast-p">${portraitSVG(c.id, 96)}</div>` : ''; }).join('')}</div>`, { cls: 'title' });
-  // Language flags in the top corner: one click switches the whole game.
-  const flags = document.createElement('div');
-  flags.className = 'lang-flags';
-  flags.setAttribute('role', 'radiogroup');
-  flags.setAttribute('aria-label', t('settings.language'));
-  flags.innerHTML = Object.entries(LANGS).map(([code, name]) => `<button type="button" role="radio" class="flag ${code === settings().lang ? 'on' : ''}" aria-checked="${code === settings().lang}" data-lang="${code}" title="${esc(name)}" aria-label="${esc(name)}">${flagSVG(code)}</button>`).join('');
-  el.appendChild(flags);
-  flags.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-lang]');
-    if (!b || b.dataset.lang === settings().lang) return;
-    setSetting('lang', b.dataset.lang); setLang(b.dataset.lang); applyI18n(); sfx('click'); titleScreen();
-  });
+  <div class="title-cast" aria-hidden="true">${C.VENUES.map((v) => { const c = ROSTER.find((r) => r.scene === v && r.kind === 'host'); return c ? `<div class="cast-p">${portraitSVG(c.id, 96)}</div>` : ''; }).join('')}</div>`, { cls: 'title', redraw: titleScreen });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
@@ -298,7 +300,7 @@ export async function startDemo() {
     const seed = winnableSeed(v.id, rules, 1000 + demoRound * 31, { tries: 6, budget: 4000 });
     const st = newGame(v.id, rules, seed);
     $('demo-variant').textContent = tr(v.name);
-    const res = await runGame({ st, mode: 'demo', spec: {}, title: tr(v.name) });
+    const res = await runGame({ st, mode: 'demo', spec: {}, title: () => tr(v.name) });
     if (!app.demo) return;
     if (res && res.won && settings().cinematics) {
       await cinematic({ type: 'levelWin', level: lvl, title: tr(v.name), subtitle: t('game.demo') });
@@ -326,7 +328,7 @@ function newCampaignScreen() {
       <p class="diff-note" data-note>${t('diff.' + diff + '.note')}</p>
       ${loadRun() ? `<p class="warn">${t('campaign.overwrite')}</p>` : ''}
     </div>
-    <footer><button class="btn ghost" data-back>${t('common.back')}</button><button class="btn primary" data-go>${t('campaign.start')}</button></footer></div>`, { dim: true, onBack: titleScreen });
+    <footer><button class="btn ghost" data-back>${t('common.back')}</button><button class="btn primary" data-go>${t('campaign.start')}</button></footer></div>`, { dim: true, onBack: titleScreen, redraw: () => { setSetting('name', el.querySelector('#pname').value.trim()); newCampaignScreen(); } });
   wireSegs(el, (k, v) => { diff = v; setSetting('difficulty', v); el.querySelector('[data-note]').textContent = t('diff.' + v + '.note'); });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-back]')) titleScreen();
@@ -386,7 +388,7 @@ export function mapScreen(run) {
       </div>
       <button class="btn primary big" data-play autofocus>${t('campaign.play')}</button>
     </div>
-  </div>`, { onBack: titleScreen, cls: 'map' });
+  </div>`, { onBack: titleScreen, cls: 'map', redraw: () => mapScreen(run) });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-back]')) return titleScreen();
     if (e.target.closest('[data-play]')) return playLevel(run);
@@ -411,7 +413,7 @@ function rulesSummary(st) {
 async function prepareDeal(spec, seedBase) {
   let seed = seedBase >>> 0;
   if (spec.winnable) {
-    showSheet(`<div class="panel small center"><div class="spinner"></div><p>${t('game.shuffling')}</p></div>`);
+    showSheet(() => `<div class="panel small center"><div class="spinner"></div><p>${t('game.shuffling')}</p></div>`);
     sfx('shuffle');
     await sleep(60);
     seed = winnableSeed(spec.variant, spec.rules, seed, { tries: 10, budget: 5000 });
@@ -426,7 +428,7 @@ async function replayLevel(run, level) {
   const seed = await prepareDeal(spec, (Math.random() * 2 ** 31) >>> 0);
   setScene(spec.scene, { night: spec.night, seed: level });
   playMusic(spec.music);
-  const res = await runGame({ st: newGame(spec.variant, spec.rules, seed), mode: 'quick', spec, title: `${level}. ${tr(spec.name)}`, characterId: characterForLevel(level)?.id });
+  const res = await runGame({ st: newGame(spec.variant, spec.rules, seed), mode: 'quick', spec, title: () => `${level}. ${tr(spec.name)}`, characterId: characterForLevel(level)?.id });
   endMatch();
   if (res.won) await cinematic({ type: 'levelWin', level, stats: { score: res.score, time: fmtTime(res.seconds), moves: res.moves } });
   mapScreen(run);
@@ -442,7 +444,7 @@ export async function playLevel(run) {
   await cinematic({ type: spec.boss ? 'bossIntro' : 'levelIntro', level, title: tr(spec.name), subtitle: tr(variantById(spec.variant).name) });
   const seed = await prepareDeal(spec, ((run.startedAt / 1000) ^ (level * 2654435761)) >>> 0);
   const st = newGame(spec.variant, spec.rules, seed);
-  const res = await runGame({ st, mode: 'campaign', spec, title: `${t('campaign.level', { n: level })} · ${tr(spec.name)}`, characterId: ch?.id });
+  const res = await runGame({ st, mode: 'campaign', spec, title: () => `${t('campaign.level', { n: level })} · ${tr(spec.name)}`, characterId: ch?.id });
   if (res.restart) return playLevel(run);
   endMatch();
   if (res.reason === 'quit') return mapScreen(run);
@@ -478,7 +480,7 @@ function levelResult(run, gains, res, spec) {
   return new Promise((resolve) => {
     confetti(60);
     const rank = C.rankOf(run.stats.xp);
-    const el = mount('result', `<div class="panel sheet result">
+    const el = mount('result', () => `<div class="panel sheet result">
       <header><h2>${t('result.won')}</h2></header>
       <div class="body">
         <p class="big-score">+${gains.points.toLocaleString()}</p>
@@ -541,7 +543,7 @@ export function quickPlayScreen() {
         <div class="field"><label for="seed">${t('quick.deal')}</label><div class="row"><input id="seed" type="text" inputmode="numeric" maxlength="10" placeholder="${t('quick.random')}"><button class="btn ghost" data-help-v>${t('title.help')}</button></div></div>
       </div>
     </div>
-    <footer><button class="btn ghost" data-back>${t('common.back')}</button><button class="btn primary" data-go>${t('quick.play')}</button></footer></div>`, { dim: true, onBack: titleScreen, cls: 'quick-scr' });
+    <footer><button class="btn ghost" data-back>${t('common.back')}</button><button class="btn primary" data-go>${t('quick.play')}</button></footer></div>`, { dim: true, onBack: titleScreen, cls: 'quick-scr', redraw: () => { const seed = el.querySelector('#seed').value; quickPlayScreen(); $('seed').value = seed; } });
   wireSegs(el, (k, val) => {
     if (k.startsWith('r:')) {
       const key = k.slice(2);
@@ -580,13 +582,13 @@ export async function playQuick(variantId, seed) {
   playMusic(C.VENUES.indexOf(venue) + 7 * (seed % 5));
   const host = ROSTER.find((c) => c.scene === venue && c.kind === 'host');
   const st = newGame(v.id, rules, seed);
-  const res = await runGame({ st, mode: 'quick', spec: { hints: Infinity, undos: Infinity }, title: `${tr(v.name)} · #${seed}`, characterId: host?.id });
+  const res = await runGame({ st, mode: 'quick', spec: { hints: Infinity, undos: Infinity }, title: () => `${tr(v.name)} · #${seed}`, characterId: host?.id });
   if (res.restart) return playQuick(variantId, seed);
   endMatch();
   if (res.reason === 'quit') return quickPlayScreen();
   recordStat(v.id, res);
   if (res.won) await cinematic({ type: 'levelWin', quick: true, level: (seed % C.LEVELS) + 1, title: tr(v.name), stats: { score: res.score, time: fmtTime(res.seconds), moves: res.moves } });
-  const el = mount('qresult', `<div class="panel small">
+  const el = mount('qresult', () => `<div class="panel small">
     <h3>${res.won ? t('result.won') : t('result.lost')}</h3>
     <table class="kv"><tr><td>${t('common.score')}</td><td>${res.score}</td></tr><tr><td>${t('common.time')}</td><td>${fmtTime(res.seconds)}</td></tr><tr><td>${t('common.moves')}</td><td>${res.moves}</td></tr>
     <tr><td>${t('result.cards')}</td><td>${res.foundation} / ${res.total}</td></tr></table>
@@ -605,7 +607,7 @@ export async function topTenScreen(back, diff = 'all', o = {}) {
     <header><h2>${o.victory ? t('top.victory') : t('top.title')}</h2><button class="icon-btn" data-back aria-label="${t('common.back')}">✕</button></header>
     <div class="body"><div class="tabs">${tabs.map((k) => `<button data-tab="${k}" class="${k === diff ? 'on' : ''}">${k === 'all' ? t('top.all') : t('diff.' + k)}</button>`).join('')}</div>
     <div data-list><div class="spinner"></div></div></div>
-    <footer><button class="btn primary" data-back>${t('common.ok')}</button></footer></div>`, { dim: true, onBack: back });
+    <footer><button class="btn primary" data-back>${t('common.ok')}</button></footer></div>`, { dim: true, onBack: back, redraw: () => topTenScreen(back, diff, o) });
   el.addEventListener('click', (e) => {
     const tb = e.target.closest('[data-tab]');
     if (tb) topTenScreen(back, tb.dataset.tab);
@@ -679,7 +681,7 @@ export function settingsScreen(back, tab = 'game') {
   const el = mount('settings', `<div class="panel sheet">
     <header><h2>${t('settings.title')}</h2><button class="icon-btn" data-back aria-label="${t('common.back')}">✕</button></header>
     <div class="body"><div class="tabs" role="tablist">${tabs.map((k) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}" class="${k === tab ? 'on' : ''}">${t('settings.tab.' + k)}</button>`).join('')}</div>${body[tab]}</div>
-    <footer><button class="btn primary" data-back>${t('common.ok')}</button></footer></div>`, { dim: true, onBack: back });
+    <footer><button class="btn primary" data-back>${t('common.ok')}</button></footer></div>`, { dim: true, onBack: back, redraw: () => settingsScreen(back, tab) });
   const redraw = () => settingsScreen(back, tab);
   wireSegs(el, async (k, v) => {
     if (k === 'textScale') v = +v;
@@ -687,8 +689,8 @@ export function settingsScreen(back, tab = 'game') {
       if (v !== settings().view) await toggleView();
       return;
     }
+    if (k === 'lang') return switchLanguage(v);
     setSetting(k, v);
-    if (k === 'lang') { setLang(v); applyI18n(); redraw(); }
     if (k === 'theme') { setSetting('accent', ''); applyTheme(); redraw(); }
     if (k === 'textScale') applyTheme();
     if (k === 'quality') { if (app.scene) app.scene.setQuality(v); refreshTableOptions(); }
@@ -727,8 +729,8 @@ export function settingsScreen(back, tab = 'game') {
     if (e.target.closest('[data-acc-reset]')) { setSetting('accent', ''); applyTheme(); return redraw(); }
     if (e.target.closest('[data-fs]')) return toggleFullscreen();
     if (e.target.closest('[data-reset-keys]')) { setSetting('keys', null); return redraw(); }
-    if (e.target.closest('[data-reset]')) { if (await confirmBox(t('settings.resetConfirm'))) { resetSettings(); applyTheme(); refreshTableOptions(); redraw(); } else redraw(); return; }
-    if (e.target.closest('[data-clear]')) { if (await confirmBox(t('settings.clearConfirm'))) { clearRun(); localStorage.removeItem(STATS_KEY); toast(t('toast.cleared')); } redraw(); return; }
+    if (e.target.closest('[data-reset]')) { if (await confirmBox(() => t('settings.resetConfirm'))) { resetSettings(); applyTheme(); refreshTableOptions(); redraw(); } else redraw(); return; }
+    if (e.target.closest('[data-clear]')) { if (await confirmBox(() => t('settings.clearConfirm'))) { clearRun(); localStorage.removeItem(STATS_KEY); toast(t('toast.cleared')); } redraw(); return; }
     const kb = e.target.closest('[data-bind]');
     if (kb) {
       kb.classList.add('wait');
@@ -755,7 +757,7 @@ export function helpScreen(back, tab = 'basics', focus = '') {
     <header><h2>${t('help.title')}</h2><button class="icon-btn" data-back aria-label="${t('common.back')}">✕</button></header>
     <div class="body"><div class="tabs" role="tablist">${HELP_TABS.map((k) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}" class="${k === tab ? 'on' : ''}">${t('help.tab.' + k)}</button>`).join('')}</div>
     <div class="help-body">${helpBody(tab)}</div></div>
-    <footer><button class="btn primary" data-back>${t('common.ok')}</button></footer></div>`, { dim: true, onBack: back });
+    <footer><button class="btn primary" data-back>${t('common.ok')}</button></footer></div>`, { dim: true, onBack: back, redraw: () => helpScreen(back, tab) });
   el.addEventListener('click', (e) => {
     const tb = e.target.closest('[data-tab]');
     if (tb) helpScreen(back, tb.dataset.tab);
@@ -772,7 +774,7 @@ export function pauseMenu() {
   sfx('whoosh');
   const st = m.st;
   const resume = () => { closeSheet(); m.pause(false); };
-  const el = showSheet(`<div class="panel small pause">
+  const el = showSheet(() => `<div class="panel small pause">
     <h3>${t('pause.title')}</h3>
     <p class="small">${esc(tr(st.v.name))} · ${esc(rulesSummary(st))}</p>
     <div class="col">
@@ -798,7 +800,7 @@ export function pauseMenu() {
     if (a === 'help') { closeSheet(); helpScreen(reopen, 'variants', st.variant); }
     if (a === 'quit') {
       if (m.mode === 'campaign') {
-        if (await confirmBox(t('pause.giveUpConfirm'))) { closeSheet(); m.pause(false); m.lose('giveup'); } else pauseMenu();
+        if (await confirmBox(() => t('pause.giveUpConfirm'))) { closeSheet(); m.pause(false); m.lose('giveup'); } else pauseMenu();
       } else { closeSheet(); m.quit('quit'); }
     }
     if (a === 'arcade') exitToArcade();

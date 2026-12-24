@@ -40,8 +40,8 @@ const CONTROLS = [
     '<b>Tangentbord:</b> piltangenterna flyttar en markör mellan högarna (upp/ned flyttar också inom en hög). Mellanslag eller Enter tar upp korten under markören; gå till en annan hög och tryck igen för att lägga ned dem. Alla tangenter kan ändras under Inställningar → Tangenter.'),
   N('<b>Gamepad:</b> D-pad or left stick moves the cursor, A picks up / puts down, B deals, X undoes, Y gives a hint, Start opens the menu.',
     '<b>Handkontroll:</b> styrkorset eller vänster spak flyttar markören, A tar upp / lägger ned, B ger från talongen, X ångrar, Y ger ett tips, Start öppnar menyn.'),
-  N('<b>Language:</b> click a flag in the top right corner of the title screen to switch between English and Swedish, or choose it in Settings → Game → Language.',
-    '<b>Språk:</b> klicka på en flagga uppe till höger på titelskärmen för att byta mellan engelska och svenska, eller välj under Inställningar → Spel → Språk.'),
+  N('<b>Language:</b> click a flag in the top right corner of any menu to switch between English and Swedish, or choose it in Settings → Game → Language.',
+    '<b>Språk:</b> klicka på en flagga uppe till höger i menyerna för att byta mellan engelska och svenska, eller välj under Inställningar → Spel → Språk.'),
   N('<b>Arcade launcher:</b> when the game runs inside the Arcade launcher, hold <kbd>Esc</kbd> (or Select + Start) to go back to the arcade, or use <i>Exit to arcade</i> in the menu.',
     '<b>Arkadstartaren:</b> när spelet körs i arkadstartaren håller du ned <kbd>Esc</kbd> (eller Select + Start) för att gå tillbaka till arkaden, eller väljer <i>Tillbaka till arkaden</i> i menyn.'),
 ];
