@@ -104,7 +104,7 @@ There are no image or audio files.
   from the menu or after a minute of inactivity.
 - **Top 10** per difficulty and overall, kept by the server.
 - **Online help** with the rules of every game. Choose **English or Swedish**
-  with one click on a flag on the title screen, or in Settings.
+  with one click on a flag in the top right corner, or in Settings.
 - **Controls**:
   - Mouse and touch: drag, or tap to send a card to its best place.
   - Keyboard: every key can be remapped.
